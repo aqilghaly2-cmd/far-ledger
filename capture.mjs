@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const CHROME = process.env.CHROME || '/home/hatch/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome';
-const BASE = 'http://localhost:8123';
+const BASE = process.env.BASE || 'http://localhost:8123';
 const mode = process.argv[2] || 'test';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

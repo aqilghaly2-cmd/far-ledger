@@ -137,12 +137,16 @@ export const renderFlags = { hideLabels: false };
 export function drawSiteLabel(ctx, x, y, name, sub, surveyed) {
   if (renderFlags.hideLabels) return;
   ctx.textAlign = 'center';
-  ctx.font = '600 15px "Segoe UI", system-ui, sans-serif';
-  ctx.fillStyle = surveyed ? '#ffd166' : '#dceaff';
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,10,0.9)';
+  ctx.shadowBlur = 5;
+  ctx.font = '600 16px "Segoe UI", system-ui, sans-serif';
+  ctx.fillStyle = surveyed ? '#ffd166' : '#eaf2ff';
   ctx.fillText((surveyed ? '◆ ' : '') + name, x, y);
-  ctx.font = '11px "Segoe UI", system-ui, sans-serif';
-  ctx.fillStyle = 'rgba(160,180,215,0.85)';
-  ctx.fillText(surveyed ? (sub && sub !== name ? `${sub} — catalogued` : 'catalogued') : sub, x, y + 15);
+  ctx.font = '11.5px "Segoe UI", system-ui, sans-serif';
+  ctx.fillStyle = 'rgba(175,195,228,0.92)';
+  ctx.fillText(surveyed ? (sub && sub !== name ? `${sub} — catalogued` : 'catalogued') : sub, x, y + 16);
+  ctx.restore();
   ctx.textAlign = 'left';
 }
 
@@ -151,6 +155,12 @@ export function drawDepot(ctx, depot, camera, now) {
   const y = depot.y - camera.y;
   if (!onScreen(depot.x, depot.y, 160, camera)) return;
   const pulse = 0.75 + Math.sin(now * 2.4) * 0.25;
+  // A pool of home-light around the station, visible from far off.
+  const halo = ctx.createRadialGradient(x, y, 20, x, y, 150);
+  halo.addColorStop(0, 'rgba(110, 231, 255, 0.16)');
+  halo.addColorStop(1, 'rgba(110, 231, 255, 0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(x - 150, y - 150, 300, 300);
   // Mooring ring, turning slowly, with dock lights.
   ctx.save();
   ctx.translate(x, y);
@@ -228,8 +238,16 @@ export function drawAnomaly(ctx, anomaly, camera, now, lit) {
   }
   const rng = makeRng(anomaly.seed);
   const bob = Math.sin(now * 1.3 + anomaly.seed) * 3;
+  // A pool of gold light around anything the scanner has woken: the find
+  // should glow from across the frame.
+  const halo = ctx.createRadialGradient(x, y, 4, x, y, 74);
+  halo.addColorStop(0, 'rgba(255, 209, 102, 0.34)');
+  halo.addColorStop(1, 'rgba(255, 209, 102, 0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(x - 74, y - 74, 148, 148);
   ctx.save();
   ctx.translate(x, y + bob);
+  ctx.scale(1.22, 1.22);
   ctx.shadowBlur = 16;
   ctx.shadowColor = '#ffd166';
   ctx.fillStyle = '#ffd166';

@@ -116,30 +116,62 @@ export function generateSector(rng, sectorNumber) {
 
 // The painted backdrop: three depths of stars plus slow nebula wash, drawn
 // once per sector onto an offscreen canvas the renderer tiles with parallax.
+// Every blob and star is painted at its wrapped offsets too, so the tiles
+// meet without a seam — no hard rectangle edges in the sky.
 export function paintStarfield(rng, size) {
   const canvas = document.createElement('canvas');
   canvas.width = 1024;
   canvas.height = 1024;
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, 1024, 1024);
-  const nebulaColors = ['rgba(64,42,140,0.20)', 'rgba(16,80,120,0.18)', 'rgba(120,40,90,0.14)', 'rgba(20,90,80,0.15)'];
-  for (let i = 0; i < 9; i++) {
+  const wrapped = (draw) => {
+    for (const dx of [-1024, 0, 1024]) {
+      for (const dy of [-1024, 0, 1024]) draw(dx, dy);
+    }
+  };
+  const nebulaColors = ['rgba(84,52,180,0.26)', 'rgba(18,96,150,0.24)', 'rgba(150,44,110,0.18)', 'rgba(18,110,96,0.20)', 'rgba(190,110,40,0.10)'];
+  for (let i = 0; i < 14; i++) {
     const x = rng.range(0, 1024);
     const y = rng.range(0, 1024);
-    const r = rng.range(140, 380);
-    const grad = ctx.createRadialGradient(x, y, 0, x, y, r);
+    const r = rng.range(150, 420);
     const color = rng.pick(nebulaColors);
-    grad.addColorStop(0, color);
-    grad.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    wrapped((dx, dy) => {
+      const grad = ctx.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r);
+      grad.addColorStop(0, color);
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(x + dx - r, y + dy - r, r * 2, r * 2);
+    });
   }
-  for (let i = 0; i < 420; i++) {
+  // Two loose star clusters: knots where the sky feels inhabited.
+  for (let c = 0; c < 2; c++) {
+    const cx = rng.range(0, 1024);
+    const cy = rng.range(0, 1024);
+    for (let i = 0; i < 46; i++) {
+      const x = cx + rng.range(-90, 90);
+      const y = cy + rng.range(-90, 90);
+      const s = rng.range(0.6, 1.8);
+      ctx.globalAlpha = rng.range(0.35, 0.95);
+      ctx.fillStyle = rng.pick(['#ffffff', '#cfe0ff', '#ffe9c4']);
+      wrapped((dx, dy) => ctx.fillRect(x + dx, y + dy, s, s));
+    }
+  }
+  for (let i = 0; i < 520; i++) {
     const bright = rng.chance(0.12);
+    const x = rng.range(0, 1024);
+    const y = rng.range(0, 1024);
     ctx.globalAlpha = rng.range(0.25, bright ? 1 : 0.7);
     ctx.fillStyle = bright ? '#ffffff' : rng.pick(['#cfe0ff', '#ffe9c4', '#9fc4ff']);
     const s = bright ? rng.range(1.4, 2.4) : rng.range(0.5, 1.3);
-    ctx.fillRect(rng.range(0, 1024), rng.range(0, 1024), s, s);
+    wrapped((dx, dy) => ctx.fillRect(x + dx, y + dy, s, s));
+    if (bright && rng.chance(0.4)) {
+      // A cross sparkle on the brightest stars.
+      ctx.globalAlpha *= 0.55;
+      wrapped((dx, dy) => {
+        ctx.fillRect(x + dx - s * 2.6, y + dy + s * 0.32, s * 5.2, s * 0.36);
+        ctx.fillRect(x + dx + s * 0.32, y + dy - s * 2.6, s * 0.36, s * 5.2);
+      });
+    }
   }
   ctx.globalAlpha = 1;
   return canvas;

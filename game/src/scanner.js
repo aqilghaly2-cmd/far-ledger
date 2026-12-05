@@ -70,16 +70,35 @@ export class Scanner {
   draw(ctx, camera) {
     for (const ping of this.pings) {
       const t = ping.r / this.maxRadius;
-      ctx.strokeStyle = `rgba(110, 231, 255, ${0.55 * (1 - t)})`;
+      const x = ping.x - camera.x;
+      const y = ping.y - camera.y;
+      // The swept disc: the part of the dark the ping has already questioned.
+      const fill = ctx.createRadialGradient(x, y, ping.r * 0.55, x, y, ping.r);
+      fill.addColorStop(0, 'rgba(110, 231, 255, 0)');
+      fill.addColorStop(1, `rgba(110, 231, 255, ${0.07 * (1 - t)})`);
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      ctx.arc(x, y, ping.r, 0, Math.PI * 2);
+      ctx.fill();
+      // The leading edge, bright and doubled.
+      ctx.strokeStyle = `rgba(190, 245, 255, ${0.85 * (1 - t)})`;
       ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.arc(ping.x - camera.x, ping.y - camera.y, ping.r, 0, Math.PI * 2);
+      ctx.arc(x, y, ping.r, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.strokeStyle = `rgba(110, 231, 255, ${0.16 * (1 - t)})`;
-      ctx.lineWidth = 9;
+      ctx.strokeStyle = `rgba(110, 231, 255, ${0.22 * (1 - t)})`;
+      ctx.lineWidth = 10;
       ctx.beginPath();
-      ctx.arc(ping.x - camera.x, ping.y - camera.y, ping.r - 5, 0, Math.PI * 2);
+      ctx.arc(x, y, ping.r - 6, 0, Math.PI * 2);
       ctx.stroke();
+      // An echo ring trailing the front, so one ping reads as a wave.
+      if (ping.r > 70) {
+        ctx.strokeStyle = `rgba(110, 231, 255, ${0.30 * (1 - t)})`;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(x, y, ping.r * 0.78, 0, Math.PI * 2);
+        ctx.stroke();
+      }
     }
   }
 }

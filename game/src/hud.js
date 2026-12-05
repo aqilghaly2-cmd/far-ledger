@@ -80,7 +80,7 @@ export function drawHud(ctx, view) {
   }
 
   // — The charter, top right: what the Guild is paying to have charted.
-  const cw = 252;
+  const cw = 300;
   panel(ctx, w - cw - 14, 14, cw, 92, `SECTOR ${sector} — SURVEY CHARTER`);
   ctx.font = '12px ' + UI;
   ctx.fillStyle = PALETTES.ink;
@@ -100,10 +100,10 @@ export function drawHud(ctx, view) {
   if (logLines.length > 0) {
     const lh = 26 + logLines.length * 17;
     panel(ctx, w - cw - 14, 116, cw, lh, 'LEDGER — RECENT ENTRIES');
-    ctx.font = '11px ' + MONO;
+    ctx.font = '11.5px ' + MONO;
     logLines.forEach((line, i) => {
-      ctx.fillStyle = i === 0 ? '#ffe9a8' : 'rgba(200,216,240,0.75)';
-      const text = line.length > 36 ? line.slice(0, 35) + '…' : line;
+      ctx.fillStyle = i === 0 ? '#ffe9a8' : 'rgba(200,216,240,0.78)';
+      const text = line.length > 42 ? line.slice(0, 41) + '…' : line;
       ctx.fillText(text, w - cw - 4, 116 + 34 + i * 17);
     });
   }
@@ -246,6 +246,9 @@ export function drawTitle(ctx, view) {
   ctx.font = 'italic 19px ' + SERIF;
   ctx.fillStyle = 'rgba(220,234,255,0.92)';
   ctx.fillText('A survey of the unlit dark — chart the worlds, mind the fuel, write it all down.', w / 2, h * 0.2 + 136);
+  ctx.font = '700 16.5px ' + UI;
+  ctx.fillStyle = '#ffd166';
+  ctx.fillText('GOAL — catalogue 6 worlds and 5 hidden anomalies, sell the data, then sail deeper. A dry tank ends the run.', w / 2, h * 0.2 + 164);
   ctx.font = '14.5px ' + UI;
   ctx.fillStyle = 'rgba(200,216,240,0.95)';
   const lines = [
@@ -257,10 +260,10 @@ export function drawTitle(ctx, view) {
     'Hold E beside a world to survey it · Press E at the Depot to trade data for fuel, repairs and upgrades',
     'Click any point of the sector map to lay a waypoint.  M mutes, P pauses.',
   ];
-  lines.forEach((line, i) => ctx.fillText(line, w / 2, h * 0.2 + 178 + i * 24));
+  lines.forEach((line, i) => ctx.fillText(line, w / 2, h * 0.2 + 196 + i * 24));
   ctx.font = '700 19px ' + UI;
   ctx.fillStyle = Math.sin(view.now * 3) > -0.2 ? '#ffd166' : 'rgba(255,209,102,0.45)';
-  ctx.fillText('— press ENTER or click to launch —', w / 2, h * 0.2 + 178 + lines.length * 24 + 26);
+  ctx.fillText('— press ENTER or click to launch —', w / 2, h * 0.2 + 196 + lines.length * 24 + 26);
   ctx.textAlign = 'left';
 }
 
@@ -281,7 +284,7 @@ export function drawDepot(ctx, view) {
   ctx.fillStyle = 'rgba(3,6,12,0.6)';
   ctx.fillRect(0, 0, w, h);
   const L = depotLayout(w, h);
-  panel(ctx, L.x, L.y, L.w, L.h, 'LEDGER DEPOT — THE GUILD’S TRADING POST');
+  panel(ctx, L.x, L.y, L.w, L.h, depot.sector ? `LEDGER DEPOT — SECTOR ${depot.sector} · THE GUILD’S TRADING POST` : 'LEDGER DEPOT — THE GUILD’S TRADING POST');
   ctx.font = '13px ' + UI;
   ctx.fillStyle = PALETTES.ink;
   ctx.fillText(`Your data: ◆ ${depot.data}    Fuel ${Math.ceil(depot.ship.fuel)}/${depot.ship.fuelMax}    Hull ${Math.ceil(depot.ship.hull)}/100`, L.x + 22, L.y + 46);

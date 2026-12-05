@@ -437,7 +437,7 @@ function draw() {
   H.drawBanner(ctx, { w: W, banner: game.banner });
   H.drawPrompt(ctx, { w: W, h: Hh, prompt: currentPrompt() });
   if (game.state === 'depot') {
-    H.drawDepot(ctx, { w: W, h: Hh, depot: { data: game.data, ship, options: game.depotOptions }, mouse: input.mouse });
+    H.drawDepot(ctx, { w: W, h: Hh, depot: { data: game.data, ship, options: game.depotOptions, sector: game.sector }, mouse: input.mouse });
   }
   if (game.state === 'over') {
     H.drawSummary(ctx, { w: W, h: Hh, summary: game.summary });
@@ -556,9 +556,16 @@ function stageShot() {
 
   if (shotMode === 'title') {
     game.state = 'title';
-    // Park the depot off to the left so its label stays clear of the text.
+    // Backdrop: the depot's wheel upper right, a ringed world low left —
+    // a diagonal of places behind the words, clear of the text block.
     game.camera.x = world.depot.x - W / 2 - 430;
     game.camera.y = world.depot.y - Hh / 2 + 120;
+    const backdrop = world.planets.find((p) => p.ringed) || world.planets[1];
+    backdrop.radius = Math.max(backdrop.radius, 104);
+    backdrop.x = game.camera.x + 250;
+    backdrop.y = game.camera.y + Hh - 110;
+    draw();
+    window.__shotReady = true;
     return;
   }
   game.onboardingStep = 4; // staged scenes are mid-run: show the charter line
@@ -584,36 +591,91 @@ function stageShot() {
   const ringed = world.planets.find((p) => p.ringed && !p.surveyed) || world.planets[3];
 
   if (shotMode === 'cover') {
+    // The hero frame: the cutter under way beside a ringed world, its ping
+    // still rolling outward, a woken anomaly glowing above, rock and helium
+    // at the edges — the whole game in one picture.
     ship.x = ringed.x - ringed.radius - 150;
     ship.y = ringed.y + 60;
     ship.angle = 0.5;
     ship.throttle = 0.65;
+    ship.vx = Math.cos(0.5) * 150;
+    ship.vy = Math.sin(0.5) * 150;
     game.scanner.pings.push({ x: ship.x, y: ship.y, r: 330 });
-    ringed.revealedUntil = 999;
+    game.scanner.pings.push({ x: ship.x, y: ship.y, r: 205 });
+    const lit = world.anomalies.find((s) => !s.surveyed);
+    lit.x = ship.x + 330;
+    lit.y = ship.y - 285;
+    lit.revealedUntil = 999;
+    const belt = world.belts[0];
+    for (const rock of belt.rocks) {
+      rock.x = ship.x - 520 + (rock.x - belt.x) * 0.8;
+      rock.y = ship.y + 330 + (rock.y - belt.y) * 0.8;
+    }
+    world.pods[0].x = ship.x - 260;
+    world.pods[0].y = ship.y - 190;
+    world.pods[0].taken = false;
+    world.pods[1].x = ringed.x - 40;
+    world.pods[1].y = ringed.y + ringed.radius + 130;
+    world.pods[1].taken = false;
     game.camera.x = ship.x - W / 2 + 120;
     game.camera.y = ship.y - Hh / 2;
     game.waypoint = { x: ringed.x, y: ringed.y };
   } else if (shotMode === 'discovery') {
-    const a = world.anomalies.find((s) => !s.surveyed) || world.anomalies[3];
+    // The moment a find lands: banner up, gold bursting, the ping's ring
+    // still washing over the site, a world's limb watching from the corner.
+    const a = world.anomalies.find((s) => !s.surveyed && (s.anomalyKind.glyph === 'bloom' || s.anomalyKind.glyph === 'stones'))
+      || world.anomalies.find((s) => !s.surveyed) || world.anomalies[3];
     a.revealedUntil = 9999;
-    ship.x = a.x - 120;
-    ship.y = a.y + 40;
+    ship.x = a.x - 105;
+    ship.y = a.y + 34;
     ship.angle = 0.9;
+    ship.throttle = 0.3;
+    ship.vx = Math.cos(0.9) * 60;
+    ship.vy = Math.sin(0.9) * 60;
+    game.scanner.pings.push({ x: ship.x, y: ship.y, r: 150 });
+    const limb = world.planets.find((p) => !p.surveyed && p !== ringed) || world.planets[4];
+    limb.radius = Math.max(limb.radius, 110);
+    limb.x = a.x - 620;
+    limb.y = a.y + 380;
     const entry = game.ledger.record(a, rng, 1);
     a.surveyed = true;
     game.charter.anomalies++;
     game.data += entry.data;
     game.banner = { title: entry.title, body: entry.body, data: entry.data, bonusText: null, age: 1, ttl: 99 };
-    particles.burst(a.x, a.y, rng, '#ffd166', 40);
+    particles.burst(a.x, a.y, rng, '#ffd166', 64);
     game.camera.x = ship.x - W / 2;
     game.camera.y = ship.y - Hh / 2;
   } else if (shotMode === 'depot') {
-    ship.x = world.depot.x + 130;
-    ship.y = world.depot.y + 30;
-    ship.fuel = 41;
-    ship.hull = 64;
-    game.camera.x = world.depot.x - W / 2;
-    game.camera.y = world.depot.y - Hh / 2;
+    // The deep end of the game: Sector 2, charter met, two upgrades already
+    // fitted, the tank low and the hull scarred — and the way deeper open.
+    game.ledger = new Ledger();
+    game.upgrades = { tank: true, array: true, scoop: false };
+    newSector(2, seed + 101);
+    const w2 = game.world;
+    const s2 = game.ship;
+    const rng2 = makeRng(seed * 47 + 9);
+    const donePlanets = [...w2.planets].sort((a, b) => dist(a.x, a.y, s2.x, s2.y) - dist(b.x, b.y, s2.x, s2.y)).slice(0, WORLD.charterPlanets);
+    for (const p of donePlanets) {
+      p.surveyed = true;
+      game.ledger.record(p, rng2, 2);
+    }
+    const doneAnomalies = w2.anomalies.slice(0, WORLD.charterAnomalies);
+    for (const a of doneAnomalies) {
+      a.surveyed = true;
+      game.ledger.record(a, rng2, 2);
+    }
+    game.charter.planets = WORLD.charterPlanets;
+    game.charter.anomalies = WORLD.charterAnomalies;
+    game.charter.complete = true;
+    game.charter.bonusPaid = true;
+    game.data = game.ledger.dataEarned + REWARDS.charterBonus + 260;
+    game.clock = 412;
+    s2.x = w2.depot.x + 130;
+    s2.y = w2.depot.y + 30;
+    s2.fuel = 41;
+    s2.hull = 64;
+    game.camera.x = w2.depot.x - W / 2;
+    game.camera.y = w2.depot.y - Hh / 2;
     openDepot();
   }
   draw();
