@@ -12,8 +12,14 @@ const MONO = 'Consolas, "Liberation Mono", monospace';
 const SERIF = 'Georgia, "Times New Roman", serif';
 
 function panel(ctx, x, y, w, h, title) {
-  ctx.fillStyle = 'rgba(7, 12, 24, 0.78)';
+  const grad = ctx.createLinearGradient(0, y, 0, y + h);
+  grad.addColorStop(0, 'rgba(13, 22, 42, 0.82)');
+  grad.addColorStop(1, 'rgba(6, 10, 20, 0.82)');
+  ctx.fillStyle = grad;
   ctx.fillRect(x, y, w, h);
+  // A hairline of light along the top edge — glass over ink.
+  ctx.fillStyle = 'rgba(190, 225, 255, 0.10)';
+  ctx.fillRect(x + 1, y + 1, w - 2, 1);
   ctx.strokeStyle = 'rgba(110, 231, 255, 0.35)';
   ctx.lineWidth = 1;
   ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
@@ -29,11 +35,25 @@ function panel(ctx, x, y, w, h, title) {
   }
 }
 
-function bar(ctx, x, y, w, h, frac, color, back = 'rgba(255,255,255,0.10)') {
+function bar(ctx, x, y, w, h, frac, color, back = 'rgba(255,255,255,0.10)', color2 = null) {
   ctx.fillStyle = back;
   ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = color;
-  ctx.fillRect(x, y, w * clamp(frac, 0, 1), h);
+  const fw = w * clamp(frac, 0, 1);
+  if (fw <= 0) return;
+  if (color2) {
+    const grad = ctx.createLinearGradient(x, 0, x + w, 0);
+    grad.addColorStop(0, color);
+    grad.addColorStop(1, color2);
+    ctx.fillStyle = grad;
+  } else {
+    ctx.fillStyle = color;
+  }
+  ctx.fillRect(x, y, fw, h);
+  // Sheen on the fill's top half and a bright cap at its leading edge.
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  ctx.fillRect(x, y, fw, Math.max(1, h * 0.38));
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.fillRect(x + fw - 1.5, y, 1.5, h);
 }
 
 function formatClock(seconds) {
@@ -53,14 +73,14 @@ export function drawHud(ctx, view) {
   ctx.fillText('FUEL', 24, 52);
   const lowFuel = ship.fuel / ship.fuelMax < 0.25;
   const fuelColor = lowFuel && Math.sin(clock * 7) > 0 ? '#ff6b7a' : PALETTES.fuel;
-  bar(ctx, 62, 42, 150, 12, ship.fuel / ship.fuelMax, fuelColor);
+  bar(ctx, 62, 42, 150, 12, ship.fuel / ship.fuelMax, fuelColor, 'rgba(255,255,255,0.10)', fuelColor === PALETTES.fuel ? '#ff8a3c' : null);
   ctx.font = '700 13px ' + MONO;
   ctx.fillStyle = fuelColor;
   ctx.fillText(`${Math.ceil(ship.fuel)} / ${ship.fuelMax}`, 220, 53);
   ctx.font = '600 12px ' + UI;
   ctx.fillStyle = PALETTES.ink;
   ctx.fillText('HULL', 24, 76);
-  bar(ctx, 62, 66, 150, 12, ship.hull / 100, ship.hull > 35 ? PALETTES.good : '#ff6b7a');
+  bar(ctx, 62, 66, 150, 12, ship.hull / 100, ship.hull > 35 ? PALETTES.good : '#ff6b7a', 'rgba(255,255,255,0.10)', ship.hull > 35 ? '#2fbf71' : null);
   ctx.font = '700 13px ' + MONO;
   ctx.fillStyle = PALETTES.ink;
   ctx.fillText(`${Math.ceil(ship.hull)}`, 220, 77);
@@ -69,7 +89,10 @@ export function drawHud(ctx, view) {
   ctx.fillText('DATA', 24, 100);
   ctx.font = '700 15px ' + MONO;
   ctx.fillStyle = PALETTES.data;
+  ctx.shadowBlur = 8;
+  ctx.shadowColor = 'rgba(110,231,255,0.55)';
   ctx.fillText(`◆ ${data}`, 62, 101);
+  ctx.shadowBlur = 0;
   ctx.font = '10.5px ' + MONO;
   ctx.fillStyle = PALETTES.dim;
   if (!lowFuel) ctx.fillText(`speed ${Math.round(ship.speed)} · T+${formatClock(clock)} · score ${score}`, 24, 124);
@@ -80,30 +103,33 @@ export function drawHud(ctx, view) {
   }
 
   // — The charter, top right: what the Guild is paying to have charted.
-  const cw = 300;
+  const cw = 340;
   panel(ctx, w - cw - 14, 14, cw, 92, `SECTOR ${sector} — SURVEY CHARTER`);
   ctx.font = '12px ' + UI;
   ctx.fillStyle = PALETTES.ink;
   ctx.fillText(`Worlds catalogued`, w - cw + 2, 52);
   ctx.font = '700 12px ' + MONO;
   ctx.fillText(`${charter.planets} / ${WORLD.charterPlanets}`, w - 66, 52);
-  bar(ctx, w - cw + 2, 58, cw - 24, 7, charter.planets / WORLD.charterPlanets, '#6ee7ff');
+  bar(ctx, w - cw + 2, 58, cw - 24, 7, charter.planets / WORLD.charterPlanets, '#6ee7ff', 'rgba(255,255,255,0.10)', '#2f9fd8');
   ctx.font = '12px ' + UI;
   ctx.fillText(`Anomalies catalogued`, w - cw + 2, 82);
   ctx.font = '700 12px ' + MONO;
   ctx.fillText(`${charter.anomalies} / ${WORLD.charterAnomalies}`, w - 66, 82);
-  bar(ctx, w - cw + 2, 88, cw - 24, 7, charter.anomalies / WORLD.charterAnomalies, '#ffd166');
+  bar(ctx, w - cw + 2, 88, cw - 24, 7, charter.anomalies / WORLD.charterAnomalies, '#ffd166', 'rgba(255,255,255,0.10)', '#f0a832');
 
   // — The ledger log, right side under the charter: what was found, newest
-  // first, in the keeper's hand.
+  // first, in the keeper's hand. The column is wide and the keeper's notes
+  // run a size smaller, so a whole entry — name, worth and all — fits on
+  // its line instead of trailing off.
   const logLines = ledger.log.slice(0, 6);
   if (logLines.length > 0) {
     const lh = 26 + logLines.length * 17;
     panel(ctx, w - cw - 14, 116, cw, lh, 'LEDGER — RECENT ENTRIES');
-    ctx.font = '11.5px ' + MONO;
     logLines.forEach((line, i) => {
+      const note = line.startsWith('  ');
+      ctx.font = (note ? '10px ' : '11px ') + MONO;
       ctx.fillStyle = i === 0 ? '#ffe9a8' : 'rgba(200,216,240,0.78)';
-      const text = line.length > 42 ? line.slice(0, 41) + '…' : line;
+      const text = line.length > 54 ? line.slice(0, 53) + '…' : line;
       ctx.fillText(text, w - cw - 4, 116 + 34 + i * 17);
     });
   }
@@ -192,8 +218,14 @@ export function drawBanner(ctx, view) {
   const y = 26 - (1 - slide) * 90;
   ctx.save();
   ctx.globalAlpha = Math.min(1, slide * 1.4);
+  // The card lands in a spill of gold light, like a lamp swung over the page.
+  const glow = ctx.createRadialGradient(x + bw / 2, y + 48, 20, x + bw / 2, y + 48, bw * 0.62);
+  glow.addColorStop(0, 'rgba(255, 209, 102, 0.16)');
+  glow.addColorStop(1, 'rgba(255, 209, 102, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(x - bw * 0.12, y - 60, bw * 1.24, 216);
   panel(ctx, x, y, bw, 96, '◆ NEW ENTRY IN THE LEDGER');
-  ctx.font = '700 19px ' + SERIF;
+  ctx.font = '700 21px ' + SERIF;
   ctx.fillStyle = '#ffe9a8';
   ctx.textAlign = 'center';
   ctx.fillText(banner.title, x + bw / 2, y + 44);
@@ -229,10 +261,17 @@ export function drawPrompt(ctx, view) {
 export function drawTitle(ctx, view) {
   const { w, h } = view;
   const grad = ctx.createRadialGradient(w / 2, h / 2, 80, w / 2, h / 2, Math.max(w, h) * 0.7);
-  grad.addColorStop(0, 'rgba(4,8,18,0.72)');
-  grad.addColorStop(1, 'rgba(4,8,18,0.94)');
+  grad.addColorStop(0, 'rgba(4,8,18,0.55)');
+  grad.addColorStop(1, 'rgba(4,8,18,0.87)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
+  // A hearth-glow of guild gold behind the name, so the title sits in
+  // warm light while the painted sky breathes around the edges.
+  const glow = ctx.createRadialGradient(w / 2, h * 0.2 + 52, 30, w / 2, h * 0.2 + 52, 380);
+  glow.addColorStop(0, 'rgba(255, 209, 102, 0.13)');
+  glow.addColorStop(1, 'rgba(255, 209, 102, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(w / 2 - 380, h * 0.2 + 52 - 380, 760, 760);
   ctx.textAlign = 'center';
   ctx.font = '700 15px ' + MONO;
   ctx.fillStyle = '#ffd166';
@@ -281,26 +320,69 @@ export function depotLayout(w, h) {
 
 export function drawDepot(ctx, view) {
   const { w, h, depot } = view;
-  ctx.fillStyle = 'rgba(3,6,12,0.6)';
+  // A gentler dim than before: the painted sky and the station's own glow
+  // stay in the room while the Guild does business.
+  ctx.fillStyle = 'rgba(3,6,12,0.44)';
   ctx.fillRect(0, 0, w, h);
   const L = depotLayout(w, h);
+  // Lamplight behind the counter: a soft gold-cyan bloom the panel sits in.
+  const bloom = ctx.createRadialGradient(w / 2, h / 2, 60, w / 2, h / 2, 470);
+  bloom.addColorStop(0, 'rgba(255, 209, 102, 0.10)');
+  bloom.addColorStop(0.55, 'rgba(110, 231, 255, 0.05)');
+  bloom.addColorStop(1, 'rgba(110, 231, 255, 0)');
+  ctx.fillStyle = bloom;
+  ctx.fillRect(w / 2 - 470, h / 2 - 470, 940, 940);
   panel(ctx, L.x, L.y, L.w, L.h, depot.sector ? `LEDGER DEPOT — SECTOR ${depot.sector} · THE GUILD’S TRADING POST` : 'LEDGER DEPOT — THE GUILD’S TRADING POST');
+  // A gold inner rule, the brass inlay on the counter's edge.
+  ctx.strokeStyle = 'rgba(255, 209, 102, 0.28)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(L.x + 4.5, L.y + 4.5, L.w - 9, L.h - 9);
   ctx.font = '13px ' + UI;
   ctx.fillStyle = PALETTES.ink;
-  ctx.fillText(`Your data: ◆ ${depot.data}    Fuel ${Math.ceil(depot.ship.fuel)}/${depot.ship.fuelMax}    Hull ${Math.ceil(depot.ship.hull)}/100`, L.x + 22, L.y + 46);
+  ctx.fillText('Your data:', L.x + 22, L.y + 46);
+  const dataText = `◆ ${depot.data}`;
+  ctx.font = '700 14px ' + MONO;
+  ctx.fillStyle = '#ffd166';
+  ctx.shadowBlur = 7;
+  ctx.shadowColor = 'rgba(255,209,102,0.5)';
+  ctx.fillText(dataText, L.x + 92, L.y + 46);
+  const dataW = ctx.measureText(dataText).width;
+  ctx.shadowBlur = 0;
+  ctx.font = '13px ' + UI;
+  ctx.fillStyle = PALETTES.ink;
+  ctx.fillText(`Fuel ${Math.ceil(depot.ship.fuel)}/${depot.ship.fuelMax}    Hull ${Math.ceil(depot.ship.hull)}/100`, L.x + 92 + dataW + 14, L.y + 46);
   depot.options.forEach((opt, i) => {
     const r = L.rows[i];
     const hover = view.mouse.x >= r.x && view.mouse.x <= r.x + r.w && view.mouse.y >= r.y && view.mouse.y <= r.y + r.h;
-    ctx.fillStyle = hover ? 'rgba(110,231,255,0.14)' : 'rgba(255,255,255,0.045)';
+    const isVoyage = opt.label.startsWith('Sail to Sector');
+    const fitted = opt.detail === 'fitted';
+    if (opt.affordable) {
+      const grad = ctx.createLinearGradient(r.x, 0, r.x + r.w, 0);
+      grad.addColorStop(0, isVoyage ? 'rgba(255,209,102,0.20)' : 'rgba(255,209,102,0.10)');
+      grad.addColorStop(1, 'rgba(110,231,255,0.05)');
+      ctx.fillStyle = hover ? 'rgba(110,231,255,0.16)' : grad;
+    } else {
+      ctx.fillStyle = hover ? 'rgba(110,231,255,0.10)' : 'rgba(255,255,255,0.045)';
+    }
     ctx.fillRect(r.x, r.y, r.w, r.h);
-    ctx.strokeStyle = opt.affordable ? 'rgba(110,231,255,0.4)' : 'rgba(255,255,255,0.12)';
+    ctx.strokeStyle = isVoyage ? 'rgba(255,209,102,0.75)' : opt.affordable ? 'rgba(110,231,255,0.4)' : 'rgba(255,255,255,0.12)';
     ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
+    if (opt.affordable) {
+      // A gold tick at the row's shoulder: this one can be had.
+      ctx.fillStyle = isVoyage ? '#ffd166' : 'rgba(255,209,102,0.65)';
+      ctx.fillRect(r.x, r.y, 3, r.h);
+    }
     ctx.font = '700 14px ' + UI;
     ctx.fillStyle = opt.affordable ? '#ffe9a8' : 'rgba(160,175,200,0.5)';
     ctx.fillText(`[${i + 1}] ${opt.label}`, r.x + 12, r.y + 24);
     ctx.font = '12px ' + MONO;
     ctx.textAlign = 'right';
-    ctx.fillText(opt.detail, r.x + r.w - 12, r.y + 24);
+    if (fitted) {
+      ctx.fillStyle = '#ffd166';
+      ctx.fillText('✦ fitted', r.x + r.w - 12, r.y + 24);
+    } else {
+      ctx.fillText(opt.detail, r.x + r.w - 12, r.y + 24);
+    }
     ctx.textAlign = 'left';
   });
   ctx.font = '600 13px ' + UI;

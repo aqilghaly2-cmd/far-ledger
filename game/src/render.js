@@ -14,8 +14,8 @@ export function drawBackground(ctx, camera, starfield) {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, camera.w, camera.h);
   // Three depths of the same painted sky, sliding at three rates.
-  drawLayer(ctx, camera, starfield, 0.18, 1.6, 0.55);
-  drawLayer(ctx, camera, starfield, 0.42, 1.0, 0.8);
+  drawLayer(ctx, camera, starfield, 0.18, 1.6, 0.62);
+  drawLayer(ctx, camera, starfield, 0.42, 1.0, 0.86);
   drawLayer(ctx, camera, starfield, 0.7, 0.62, 1);
 }
 
@@ -117,6 +117,14 @@ export function drawPlanet(ctx, planet, camera, now) {
   ctx.fillRect(x - r, y - r, r * 2, r * 2);
   ctx.restore();
 
+  // A bright rim where the light catches the limb — the curve that makes
+  // a flat disc read as a world.
+  ctx.strokeStyle = 'rgba(255,255,255,0.20)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(x, y, r - 1, -2.35, -0.55);
+  ctx.stroke();
+
   if (planet.ringed) {
     ctx.save();
     ctx.translate(x, y);
@@ -153,14 +161,26 @@ export function drawSiteLabel(ctx, x, y, name, sub, surveyed) {
 export function drawDepot(ctx, depot, camera, now) {
   const x = depot.x - camera.x;
   const y = depot.y - camera.y;
-  if (!onScreen(depot.x, depot.y, 160, camera)) return;
+  if (!onScreen(depot.x, depot.y, 220, camera)) return;
   const pulse = 0.75 + Math.sin(now * 2.4) * 0.25;
-  // A pool of home-light around the station, visible from far off.
-  const halo = ctx.createRadialGradient(x, y, 20, x, y, 150);
-  halo.addColorStop(0, 'rgba(110, 231, 255, 0.16)');
+  // A pool of home-light around the station, visible from far off: a wide
+  // cyan skirt with a warm gold heart, so home reads from across the dark.
+  const halo = ctx.createRadialGradient(x, y, 16, x, y, 195);
+  halo.addColorStop(0, 'rgba(255, 209, 102, 0.13)');
+  halo.addColorStop(0.4, 'rgba(110, 231, 255, 0.15)');
   halo.addColorStop(1, 'rgba(110, 231, 255, 0)');
   ctx.fillStyle = halo;
-  ctx.fillRect(x - 150, y - 150, 300, 300);
+  ctx.fillRect(x - 195, y - 195, 390, 390);
+  // A slow dashed orbit ring, the station's marked approach lane.
+  ctx.save();
+  ctx.strokeStyle = 'rgba(143, 168, 204, 0.35)';
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash([6, 12]);
+  ctx.lineDashOffset = -now * 5;
+  ctx.beginPath();
+  ctx.arc(x, y, 88, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
   // Mooring ring, turning slowly, with dock lights.
   ctx.save();
   ctx.translate(x, y);
@@ -171,12 +191,15 @@ export function drawDepot(ctx, depot, camera, now) {
   ctx.arc(0, 0, 62, 0, Math.PI * 2);
   ctx.stroke();
   ctx.fillStyle = '#ffd166';
+  ctx.shadowBlur = 9;
+  ctx.shadowColor = '#ffd166';
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2;
     ctx.beginPath();
     ctx.arc(Math.cos(a) * 62, Math.sin(a) * 62, 3.4, 0, Math.PI * 2);
     ctx.fill();
   }
+  ctx.shadowBlur = 0;
   ctx.restore();
   // Hub and spokes.
   ctx.fillStyle = '#31456b';
@@ -225,7 +248,7 @@ export function drawPod(ctx, pod, camera, now) {
 export function drawAnomaly(ctx, anomaly, camera, now, lit) {
   const x = anomaly.x - camera.x;
   const y = anomaly.y - camera.y;
-  if (!onScreen(anomaly.x, anomaly.y, 90, camera)) return;
+  if (!onScreen(anomaly.x, anomaly.y, 130, camera)) return;
   if (!lit) {
     // Unfound: the barest shimmer, only this close to the ship's view centre.
     ctx.globalAlpha = 0.14 + Math.sin(now * 2 + anomaly.seed) * 0.05;
@@ -239,15 +262,49 @@ export function drawAnomaly(ctx, anomaly, camera, now, lit) {
   const rng = makeRng(anomaly.seed);
   const bob = Math.sin(now * 1.3 + anomaly.seed) * 3;
   // A pool of gold light around anything the scanner has woken: the find
-  // should glow from across the frame.
-  const halo = ctx.createRadialGradient(x, y, 4, x, y, 74);
-  halo.addColorStop(0, 'rgba(255, 209, 102, 0.34)');
-  halo.addColorStop(1, 'rgba(255, 209, 102, 0)');
+  // should glow from across the frame — a hot heart, a wide skirt of light,
+  // a slow dashed ring turning around it, and four sparkles at the points
+  // of the compass so the eye lands on it instantly.
+  const halo = ctx.createRadialGradient(x, y, 4, x, y, 100);
+  halo.addColorStop(0, 'rgba(255, 209, 102, 0.44)');
+  halo.addColorStop(0.45, 'rgba(255, 179, 71, 0.17)');
+  halo.addColorStop(1, 'rgba(255, 179, 71, 0)');
   ctx.fillStyle = halo;
-  ctx.fillRect(x - 74, y - 74, 148, 148);
+  ctx.fillRect(x - 100, y - 100, 200, 200);
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255, 209, 102, 0.5)';
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash([10, 14]);
+  ctx.lineDashOffset = -now * 9;
+  ctx.beginPath();
+  ctx.arc(x, y + bob, 44, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#ffe9a8';
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    const tw = 0.55 + 0.45 * Math.sin(now * 2.3 + i * 1.7 + anomaly.seed);
+    const sx = x + Math.cos(a) * 56;
+    const sy = y + bob + Math.sin(a) * 56;
+    const s = 3.4 * tw + 1.2;
+    ctx.globalAlpha = 0.35 + 0.55 * tw;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy - s);
+    ctx.lineTo(sx + s * 0.32, sy - s * 0.32);
+    ctx.lineTo(sx + s, sy);
+    ctx.lineTo(sx + s * 0.32, sy + s * 0.32);
+    ctx.lineTo(sx, sy + s);
+    ctx.lineTo(sx - s * 0.32, sy + s * 0.32);
+    ctx.lineTo(sx - s, sy);
+    ctx.lineTo(sx - s * 0.32, sy - s * 0.32);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
   ctx.save();
   ctx.translate(x, y + bob);
-  ctx.scale(1.22, 1.22);
+  ctx.scale(1.3, 1.3);
   ctx.shadowBlur = 16;
   ctx.shadowColor = '#ffd166';
   ctx.fillStyle = '#ffd166';
@@ -317,9 +374,9 @@ export function drawAnomaly(ctx, anomaly, camera, now, lit) {
   ctx.shadowBlur = 0;
   if (lit && !anomaly.surveyed) {
     const label = anomaly.revealedUntil > now ? 'unidentified signal' : anomaly.name;
-    drawSiteLabel(ctx, x, y + 44, label, 'hold E to survey', false);
+    drawSiteLabel(ctx, x, y + 62, label, 'hold E to survey', false);
   } else if (anomaly.surveyed) {
-    drawSiteLabel(ctx, x, y + 44, anomaly.name, anomaly.anomalyKind.label, true);
+    drawSiteLabel(ctx, x, y + 62, anomaly.name, anomaly.anomalyKind.label, true);
   }
 }
 
@@ -344,11 +401,25 @@ export function drawAsteroid(ctx, rock, camera, now) {
   }
   ctx.closePath();
   ctx.fill();
-  ctx.stroke();
+  // Shading, clipped to the silhouette: a soft highlight toward the light
+  // and shadowed craters, so the rock reads as a turning lump of stone,
+  // not a flat cutout.
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = 'rgba(255,236,200,0.13)';
+  ctx.beginPath();
+  ctx.arc(-rock.radius * 0.3, -rock.radius * 0.34, rock.radius * 0.42, 0, Math.PI * 2);
+  ctx.fill();
   ctx.fillStyle = 'rgba(0,0,0,0.18)';
   ctx.beginPath();
   ctx.arc(rock.radius * 0.25, rock.radius * 0.15, rock.radius * 0.32, 0, Math.PI * 2);
   ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,0.12)';
+  ctx.beginPath();
+  ctx.arc(-rock.radius * 0.42, rock.radius * 0.4, rock.radius * 0.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  ctx.stroke();
   ctx.restore();
 }
 

@@ -75,28 +75,56 @@ export class Scanner {
       // The swept disc: the part of the dark the ping has already questioned.
       const fill = ctx.createRadialGradient(x, y, ping.r * 0.55, x, y, ping.r);
       fill.addColorStop(0, 'rgba(110, 231, 255, 0)');
-      fill.addColorStop(1, `rgba(110, 231, 255, ${0.07 * (1 - t)})`);
+      fill.addColorStop(1, `rgba(110, 231, 255, ${0.11 * (1 - t)})`);
       ctx.fillStyle = fill;
       ctx.beginPath();
       ctx.arc(x, y, ping.r, 0, Math.PI * 2);
       ctx.fill();
+      // A wide, soft halo riding just outside the front — the glow the
+      // wave throws ahead of itself.
+      ctx.strokeStyle = `rgba(110, 231, 255, ${0.10 * (1 - t)})`;
+      ctx.lineWidth = 26;
+      ctx.beginPath();
+      ctx.arc(x, y, ping.r + 8, 0, Math.PI * 2);
+      ctx.stroke();
       // The leading edge, bright and doubled.
-      ctx.strokeStyle = `rgba(190, 245, 255, ${0.85 * (1 - t)})`;
+      ctx.strokeStyle = `rgba(215, 250, 255, ${0.95 * (1 - t)})`;
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.arc(x, y, ping.r, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.strokeStyle = `rgba(110, 231, 255, ${0.22 * (1 - t)})`;
+      ctx.strokeStyle = `rgba(110, 231, 255, ${0.26 * (1 - t)})`;
       ctx.lineWidth = 10;
       ctx.beginPath();
       ctx.arc(x, y, ping.r - 6, 0, Math.PI * 2);
       ctx.stroke();
-      // An echo ring trailing the front, so one ping reads as a wave.
+      // Glints riding the front: a crown of sparks that shimmer as the
+      // ring grows, so a frozen ping still feels mid-wave.
+      if (ping.r > 46) {
+        ctx.fillStyle = `rgba(205, 250, 255, ${0.5 * (1 - t)})`;
+        for (let i = 0; i < 16; i++) {
+          const a = (i / 16) * Math.PI * 2 + ping.r * 0.004;
+          const tw = 0.5 + 0.5 * Math.sin(a * 3 + ping.r * 0.05);
+          ctx.globalAlpha = 0.25 + 0.6 * tw;
+          ctx.beginPath();
+          ctx.arc(x + Math.cos(a) * ping.r, y + Math.sin(a) * ping.r, 1.7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+      // Echo rings trailing the front, so one ping reads as a wave.
       if (ping.r > 70) {
         ctx.strokeStyle = `rgba(110, 231, 255, ${0.30 * (1 - t)})`;
         ctx.lineWidth = 1.8;
         ctx.beginPath();
         ctx.arc(x, y, ping.r * 0.78, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      if (ping.r > 130) {
+        ctx.strokeStyle = `rgba(110, 231, 255, ${0.16 * (1 - t)})`;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(x, y, ping.r * 0.55, 0, Math.PI * 2);
         ctx.stroke();
       }
     }

@@ -381,7 +381,7 @@ function currentPrompt() {
   ];
   if (game.onboardingStep < steps.length) return steps[game.onboardingStep];
   if (!game.charter.complete) {
-    return `Charter: ${game.charter.planets}/${WORLD.charterPlanets} worlds · ${game.charter.anomalies}/${WORLD.charterAnomalies} anomalies — the rim pays best, and costs most.`;
+    return `◆ GOAL — catalogue ${game.charter.planets}/${WORLD.charterPlanets} worlds · ${game.charter.anomalies}/${WORLD.charterAnomalies} anomalies, sell the data, sail deeper.`;
   }
   return 'Charter complete — dock at the Depot (E) and sail for the deeper dark.';
 }
@@ -633,6 +633,7 @@ function stageShot() {
     ship.vx = Math.cos(0.9) * 60;
     ship.vy = Math.sin(0.9) * 60;
     game.scanner.pings.push({ x: ship.x, y: ship.y, r: 150 });
+    game.scanner.pings.push({ x: ship.x, y: ship.y, r: 92 });
     const limb = world.planets.find((p) => !p.surveyed && p !== ringed) || world.planets[4];
     limb.radius = Math.max(limb.radius, 110);
     limb.x = a.x - 620;
