@@ -24,7 +24,14 @@ export class Ledger {
 
   addLog(line) {
     this.log.unshift(line);
-    if (this.log.length > 7) this.log.pop();
+    if (this.log.length > 10) this.log.pop();
+  }
+
+  // Money that arrives without a survey — a contract honoured — is still
+  // written down where the pilot can read it. The ContractBoard keeps its
+  // own tally of what it paid; the run's score adds the two together.
+  notePayment(line) {
+    this.addLog(line);
   }
 
   // Prices a site: the deeper into the sector, the richer the find, and each
@@ -48,6 +55,7 @@ export class Ledger {
       const roll = rng.next();
       if (roll < 0.22) bonus = { type: 'fuel', amount: 18, text: 'Helium seeps in the polar ice — siphoned +18 fuel.' };
       else if (roll < 0.3) bonus = { type: 'hull', amount: 12, text: 'Orbital tugs patch the hull for free. +12 hull.' };
+      else if (roll < 0.38) bonus = { type: 'data', amount: 25, text: 'A prospector’s cache rides in its rings, sealed and saleable. +25 data.' };
     } else {
       this.anomaliesFound++;
       title = site.anomalyKind.label;

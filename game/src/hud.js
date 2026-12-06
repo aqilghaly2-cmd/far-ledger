@@ -63,7 +63,7 @@ function formatClock(seconds) {
 }
 
 export function drawHud(ctx, view) {
-  const { w, h, ship, data, score, ledger, sector, clock, scanner, charter } = view;
+  const { w, h, ship, data, score, ledger, sector, clock, scanner, charter, contracts } = view;
 
   // — Ship status, top left. Fuel is the number the whole game turns on, so
   // it gets the biggest bar and a plain figure beside it.
@@ -117,20 +117,43 @@ export function drawHud(ctx, view) {
   ctx.fillText(`${charter.anomalies} / ${WORLD.charterAnomalies}`, w - 66, 82);
   bar(ctx, w - cw + 2, 88, cw - 24, 7, charter.anomalies / WORLD.charterAnomalies, '#ffd166', 'rgba(255,255,255,0.10)', '#f0a832');
 
-  // — The ledger log, right side under the charter: what was found, newest
+  // — The Guild's posted work, under the charter: three contracts a sector,
+  // each with its progress and its price, so the next move is always being
+  // made against work someone is waiting for. A met contract stamps itself
+  // gold and stays on the board until the sector turns.
+  let belowCharter = 116;
+  if (contracts && contracts.posted.length > 0) {
+    const ch = 28 + contracts.posted.length * 17;
+    panel(ctx, w - cw - 14, belowCharter, cw, ch, 'GUILD CONTRACTS — POSTED WORK');
+    contracts.posted.forEach((contract, i) => {
+      const y = belowCharter + 36 + i * 17;
+      ctx.font = '11px ' + MONO;
+      ctx.fillStyle = contract.done ? '#ffd166' : 'rgba(220,234,255,0.92)';
+      const title = contract.title.length > 34 ? contract.title.slice(0, 33) + '…' : contract.title;
+      ctx.fillText(contract.done ? `✓ ${title}` : `▸ ${title}`, w - cw - 4, y);
+      ctx.textAlign = 'right';
+      ctx.font = '700 11px ' + MONO;
+      ctx.fillStyle = contract.done ? '#ffd166' : PALETTES.data;
+      ctx.fillText(contract.done ? `◆ ${contract.reward}` : `${contract.progress}/${contract.need}  ◆ ${contract.reward}`, w - 24, y);
+      ctx.textAlign = 'left';
+    });
+    belowCharter += ch + 10;
+  }
+
+  // — The ledger log, right side under the contracts: what was found, newest
   // first, in the keeper's hand. The column is wide and the keeper's notes
   // run a size smaller, so a whole entry — name, worth and all — fits on
   // its line instead of trailing off.
-  const logLines = ledger.log.slice(0, 6);
+  const logLines = ledger.log.slice(0, 7);
   if (logLines.length > 0) {
     const lh = 26 + logLines.length * 17;
-    panel(ctx, w - cw - 14, 116, cw, lh, 'LEDGER — RECENT ENTRIES');
+    panel(ctx, w - cw - 14, belowCharter, cw, lh, 'LEDGER — RECENT ENTRIES');
     logLines.forEach((line, i) => {
       const note = line.startsWith('  ');
       ctx.font = (note ? '10px ' : '11px ') + MONO;
       ctx.fillStyle = i === 0 ? '#ffe9a8' : 'rgba(200,216,240,0.78)';
-      const text = line.length > 54 ? line.slice(0, 53) + '…' : line;
-      ctx.fillText(text, w - cw - 4, 116 + 34 + i * 17);
+      const text = line.length > 46 ? line.slice(0, 45) + '…' : line;
+      ctx.fillText(text, w - cw - 4, belowCharter + 34 + i * 17);
     });
   }
 
@@ -291,9 +314,11 @@ export function drawTitle(ctx, view) {
   ctx.font = '14.5px ' + UI;
   ctx.fillStyle = 'rgba(200,216,240,0.95)';
   const lines = [
-    'Pilot the survey cutter through a sector of nine worlds and stranger things.',
+    'Pilot the survey cutter through a sector of ten worlds and stranger things.',
     'Fuel is spent by thrust alone: burn hard to the rim and the rim pays in data —',
     'but a dry tank drifts, and a drifting ship writes no more entries.',
+    'The Guild posts three contracts a sector: odd jobs that pay in data',
+    'and bend your route — to one kind of world, out to the rim, home again.',
     '',
     'W thrust · A/D steer · S brake · SHIFT boost · SPACE scanner ping',
     'Hold E beside a world to survey it · Press E at the Depot to trade data for fuel, repairs and upgrades',

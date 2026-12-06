@@ -53,9 +53,11 @@ export function generateSector(rng, sectorNumber) {
   }
 
   // Anomalies: unlisted, unlit, and worth more than planets — if the scanner
-  // finds them first.
+  // finds them first. The deeper sectors hide more of them: the dark gets
+  // stranger the further from the depot's light you sail.
+  const anomalyTotal = WORLD.anomalyCount + (sectorNumber - 1) * 2;
   const anomalies = [];
-  for (let i = 0; i < WORLD.anomalyCount; i++) {
+  for (let i = 0; i < anomalyTotal; i++) {
     const pos = farFromAll(rng, placed, size);
     const kind = ANOMALY_KINDS[i % ANOMALY_KINDS.length];
     const anomaly = {
@@ -75,9 +77,11 @@ export function generateSector(rng, sectorNumber) {
     placed.push(anomaly);
   }
 
-  // Helium pods drift anywhere, small mercies on a long route.
+  // Helium pods drift anywhere, small mercies on a long route — and the
+  // longer routes of deeper sectors drift with a few more of them.
+  const podTotal = WORLD.fuelPodCount + (sectorNumber - 1) * 4;
   const pods = [];
-  for (let i = 0; i < WORLD.fuelPodCount; i++) {
+  for (let i = 0; i < podTotal; i++) {
     pods.push({
       kind: 'pod',
       x: rng.range(150, size - 150),

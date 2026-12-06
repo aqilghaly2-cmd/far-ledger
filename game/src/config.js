@@ -3,9 +3,9 @@
 
 export const WORLD = {
   size: 6800,              // the sector is a square this many units across
-  planetCount: 9,          // major charted sites the charter asks for
-  anomalyCount: 15,        // hidden sites only a scanner ping (or luck) reveals
-  fuelPodCount: 26,        // drifting helium pods that top the tank up
+  planetCount: 10,         // major charted sites the charter asks for
+  anomalyCount: 18,        // hidden sites only a scanner ping (or luck) reveals
+  fuelPodCount: 30,        // drifting helium pods that top the tank up
   beltCount: 3,            // asteroid belts, denser in deeper sectors
   charterPlanets: 6,       // planets to catalogue before the sector is charted
   charterAnomalies: 5,     // anomalies to catalogue before the sector is charted
@@ -20,36 +20,53 @@ export const SHIP = {
   brakeAccel: 190,
   fuelMax: 100,
   hullMax: 100,
-  fuelDrain: 2.1,          // fuel per second while thrusting
-  boostDrain: 5.4,         // fuel per second while boosting
+  fuelDrain: 1.9,          // fuel per second while thrusting
+  boostDrain: 5.0,         // fuel per second while boosting
   surveyRangePad: 66,      // how far past a site's edge the survey beam reaches
-  surveySeconds: 2.4,      // hold-to-survey time for a planet
-  anomalySurveySeconds: 1.6,
+  surveySeconds: 2.1,      // hold-to-survey time for a planet
+  anomalySurveySeconds: 1.4,
   collisionSafeSpeed: 120, // impacts below this speed only scrape paint
 };
 
 export const SCANNER = {
-  baseRadius: 560,         // how far a ping reaches before upgrades
+  baseRadius: 620,         // how far a ping reaches before upgrades
   expandSpeed: 900,        // units per second the ping ring travels
-  cooldown: 1.6,           // seconds between pings
-  revealHold: 9,           // seconds a pinged anomaly stays lit on the map
+  cooldown: 1.4,           // seconds between pings
+  revealHold: 12,          // seconds a pinged anomaly stays lit on the map
 };
 
 export const REWARDS = {
-  planetDataBase: 40,      // data for a planet, scaled by distance from the depot
-  anomalyDataBase: 55,
-  distanceBonus: 26,       // extra data per 1000 units of depth into the sector
-  podFuel: 16,             // fuel in one helium pod
-  charterBonus: 300,       // data paid when the charter completes
+  planetDataBase: 46,      // data for a planet, scaled by distance from the depot
+  anomalyDataBase: 66,
+  distanceBonus: 30,       // extra data per 1000 units of depth into the sector
+  podFuel: 18,             // fuel in one helium pod
+  charterBonus: 360,       // data paid when the charter completes
   discoveryScore: 15,      // score per catalogue entry at the run summary
 };
 
 export const DEPOT = {
   fuelPrice: 2,            // data charged per unit of fuel
   hullPrice: 3,            // data charged per unit of hull repaired
-  tankUpgradePrice: 120,   // +40 max fuel
-  arrayUpgradePrice: 110,  // +45% scanner radius
-  scoopUpgradePrice: 90,   // pods give +8 extra fuel
+  tankUpgradePrice: 105,   // +40 max fuel
+  arrayUpgradePrice: 95,   // +45% scanner radius
+  scoopUpgradePrice: 80,   // pods give +8 extra fuel
+};
+
+// The Guild's posted work: three contracts a sector, each paying in data and
+// each bending the route a pilot flies — toward a kind of world, out to the
+// rim, or back through the pod fields. Rewards scale with sector depth like
+// site prices do.
+export const CONTRACTS = {
+  postedPerSector: 3,
+  rimDepth: 0.85,          // a find counts as a rim find past this depth
+  worldKindReward: 100,    // write one world of a named kind into the ledger
+  anomalyKindReward: 130,  // find one named anomaly
+  anomalyCountReward: 120, // write any three anomalies
+  rimReward: 150,          // two finds past the rim
+  podReward: 80,           // siphon four helium pods
+  anomalyCountNeed: 3,
+  rimNeed: 2,
+  podNeed: 4,
 };
 
 export const PALETTES = {

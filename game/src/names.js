@@ -25,6 +25,8 @@ export const PLANET_KINDS = [
   { id: 'barren', label: 'Barren world', colors: ['#e8d9b0', '#a98f5f', '#4a3a20'], note: 'Dust dunes keep the shape of a wind long gone.' },
   { id: 'verdant', label: 'Garden world', colors: ['#ffe98a', '#57b24a', '#173d16'], note: 'Pollen drifts so thick the sunrise looks gilded.' },
   { id: 'storm', label: 'Storm world', colors: ['#ffd2a1', '#e07b39', '#571f04'], note: 'A single hurricane, older than the charts, still turning.' },
+  { id: 'tidal', label: 'Tidal world', colors: ['#a8f0e0', '#2a9d8f', '#0b3d3a'], note: 'Two moons haul its seas into mountains, twice a day.' },
+  { id: 'ashen', label: 'Ash world', colors: ['#e3ddf2', '#8d86a8', '#332e4a'], note: 'Grey snow falls upward here, out of warm vents.' },
 ];
 
 // Hidden sites. Each has a discovery the crew writes into the ledger.
@@ -37,6 +39,8 @@ export const ANOMALY_KINDS = [
   { id: 'garden', label: 'Zero-g garden', glyph: 'garden', lines: ['Seed pods, still green, drifting since before the charts.', 'One pod opens in the cargo light. Something in it stretches.'] },
   { id: 'ruin', label: 'Listening ruin', glyph: 'ruin', lines: ['A station that only listens. It has heard everything.', 'Its dishes turn, slowly, to face the ship. Then away.'] },
   { id: 'comet', label: 'Rogue comet', glyph: 'comet', lines: ['Ice older than the sector, carrying a frozen sea inside.', 'The tail spells nothing. The crew reads it anyway.'] },
+  { id: 'ark', label: 'Sunken ark', glyph: 'ark', lines: ['A colony hull, sunk in the dark with its lights still warm.', 'Manifest intact: four hundred sleepers, none of them expected.'] },
+  { id: 'monolith', label: 'Whispering monolith', glyph: 'monolith', lines: ['A black slab that repeats the ship’s own hail, one word late.', 'It is taller than the charts allow. The charts apologise.'] },
 ];
 
 export function discoveryLine(rng, kind) {
@@ -50,4 +54,7 @@ export const SMALL_FINDS = [
   'Skimmed helium frost off a cold rock. Tank thanks us.',
   'Found scratch-marks on an asteroid, in a neat spiral.',
   'A dead satellite saluted with one solar wing. Noted.',
+  'Counted a ring of cold coals where a campfire should not be.',
+  'A comet’s tail brushed the hull and left frost flowers. Kept one.',
+  'Heard the sector hum change key as we crossed the rim road.',
 ];

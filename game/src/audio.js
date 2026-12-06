@@ -131,6 +131,13 @@ export class SoundBank {
     [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.34, 'triangle', 0.16, null, i * 0.11));
   }
 
+  // A contract honoured: the Guild's stamp coming down, two firm notes.
+  contractMet() {
+    this.tone(659, 0.14, 'triangle', 0.16);
+    this.tone(988, 0.3, 'triangle', 0.16, null, 0.09);
+    this.noise(0.12, 0.04, 3000, 0.02);
+  }
+
   gameOver() {
     [392, 330, 262, 196].forEach((f, i) => this.tone(f, 0.4, 'triangle', 0.14, null, i * 0.16));
   }

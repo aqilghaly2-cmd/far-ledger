@@ -92,7 +92,7 @@ export function drawPlanet(ctx, planet, camera, now) {
   ctx.globalAlpha = 0.16;
   ctx.fillStyle = dark;
   const kind = planet.worldKind.id;
-  if (kind === 'storm' || kind === 'ocean' || kind === 'crystal') {
+  if (kind === 'storm' || kind === 'ocean' || kind === 'crystal' || kind === 'tidal') {
     for (let i = 0; i < 6; i++) {
       const by = y - r + (i / 6) * r * 2 + rng.range(-6, 6);
       ctx.beginPath();
@@ -341,6 +341,40 @@ export function drawAnomaly(ctx, anomaly, camera, now, lit) {
       ctx.arc(Math.cos(a) * d, Math.sin(a) * d, 2.6, 0, Math.PI * 2);
       ctx.fill();
     }
+  } else if (glyph === 'ark') {
+    // A drowned colony hull: a long ribbed oval, lit along its spine.
+    ctx.save();
+    ctx.rotate(-0.5);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 24, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#fff3c4';
+    ctx.lineWidth = 1.6;
+    for (let i = -2; i <= 2; i++) {
+      ctx.beginPath();
+      ctx.ellipse(i * 8, 0, 3.4, 8.6, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#fff8e1';
+    ctx.beginPath();
+    ctx.arc(14, 0, 3.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  } else if (glyph === 'monolith') {
+    // A black slab standing in the dark, one seam of light down its face.
+    ctx.fillStyle = '#ffd166';
+    ctx.beginPath();
+    ctx.moveTo(-8, -24);
+    ctx.lineTo(8, -24);
+    ctx.lineTo(11, 22);
+    ctx.lineTo(-11, 22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#fff8e1';
+    ctx.fillRect(-1.1, -19, 2.2, 36);
+    ctx.beginPath();
+    ctx.arc(0, -13, 2.6, 0, Math.PI * 2);
+    ctx.fill();
   } else if (glyph === 'comet') {
     const grad = ctx.createLinearGradient(0, 0, -46, 10);
     grad.addColorStop(0, 'rgba(255,209,102,0.85)');

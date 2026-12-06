@@ -2,8 +2,8 @@
 // depot trading, the closing summary), the camera, collisions, the charter,
 // the first-minute onboarding, and the staged ?shot= scenes the screenshots
 // are taken from. Everything else is delegated: world.js builds the sector,
-// ship.js flies, scanner.js pings, discoveries.js keeps the ledger, render.js
-// and hud.js draw.
+// ship.js flies, scanner.js pings, discoveries.js keeps the ledger,
+// contracts.js posts the Guild's work, render.js and hud.js draw.
 
 import { WORLD, SHIP, SCANNER, DEPOT, REWARDS } from './config.js';
 import { makeRng, clamp, dist, wrapAngle } from './random.js';
@@ -11,6 +11,7 @@ import { generateSector, paintStarfield, siteSurveyRange } from './world.js';
 import { Ship } from './ship.js';
 import { Scanner } from './scanner.js';
 import { Ledger, SurveyBeam } from './discoveries.js';
+import { ContractBoard } from './contracts.js';
 import { SMALL_FINDS } from './names.js';
 import { Particles } from './particles.js';
 import { SoundBank } from './audio.js';
@@ -47,6 +48,7 @@ const game = {
   ship: null,
   scanner: null,
   ledger: new Ledger(),
+  contracts: new ContractBoard(),
   beam: new SurveyBeam(),
   data: 0,
   clock: 0,
@@ -83,10 +85,14 @@ function newSector(sectorNumber, seed) {
   game.beam = new SurveyBeam();
   game.waypoint = null;
   game.banner = null;
+  // The Guild posts this sector's contracts from the sector's own seed:
+  // the same sector always offers the same work, at the sector's prices.
+  game.contracts.post(makeRng(seed * 7919 + sectorNumber * 131), sectorNumber);
 }
 
 function startRun() {
   game.ledger = new Ledger();
+  game.contracts = new ContractBoard();
   game.data = 0;
   game.clock = 0;
   game.upgrades = { tank: false, array: false, scoop: false };
@@ -99,7 +105,17 @@ function startRun() {
 }
 
 function scoreNow() {
-  return game.ledger.dataEarned + game.ledger.found * REWARDS.discoveryScore + (game.charter.bonusPaid ? REWARDS.charterBonus : 0);
+  return game.ledger.dataEarned + game.contracts.dataEarned + game.ledger.found * REWARDS.discoveryScore + (game.charter.bonusPaid ? REWARDS.charterBonus : 0);
+}
+
+// The Guild pays for finished work on the spot: the data lands in the
+// purse, the payment is written into the ledger, and the stamp comes down.
+function payContracts(met) {
+  for (const contract of met) {
+    game.data += contract.reward;
+    game.ledger.notePayment(`◆ Contract met — ${contract.title}  +${contract.reward} data`);
+  }
+  if (met.length > 0) sound.contractMet();
 }
 
 function endRun(headline, reason) {
@@ -115,6 +131,7 @@ function endRun(headline, reason) {
     lines: [
       `data written into the ledger .... ${game.ledger.dataEarned}`,
       `discoveries (${game.ledger.found}) × ${REWARDS.discoveryScore} ......... ${game.ledger.found * REWARDS.discoveryScore}`,
+      game.contracts.honoured > 0 ? `guild contracts honoured (${game.contracts.honoured}) ... ${game.contracts.dataEarned}` : `guild contracts ................. 0`,
       game.charter.bonusPaid ? `charter bonus ................... ${REWARDS.charterBonus}` : `charter unfinished .............. 0`,
       `fuel unspent .................... ${fuelBonus}`,
       `hull unbroken ................... ${hullBonus}`,
@@ -161,6 +178,9 @@ function onDiscovery(site) {
   game.shake = Math.max(game.shake, 3);
   game.banner = { title: entry.title, body: entry.body, data: entry.data, bonusText: entry.bonus ? entry.bonus.text : null, age: 0, ttl: 4.2 };
   statusEl.textContent = `Discovery: ${entry.title}. ${entry.body}`;
+  // A find is also progress on the Guild's posted work — and finished
+  // work is paid before the charter is even checked.
+  payContracts(game.contracts.advanceOnDiscovery(site));
   completeCharterIfReady();
 }
 
@@ -277,12 +297,13 @@ function updatePlay(dt) {
     if (pod.taken) continue;
     if (dist(ship.x, ship.y, pod.x, pod.y) < SHIP.radius + pod.radius + 4) {
       pod.taken = true;
-      const amount = 16 + (game.upgrades.scoop ? 8 : 0);
+      const amount = REWARDS.podFuel + (game.upgrades.scoop ? 8 : 0);
       const got = ship.refuel(amount);
       if (got > 0) {
         sound.pickup();
         particles.burst(pod.x, pod.y, game.rng, '#ffb347', 14);
         game.ledger.addLog(`Helium pod siphoned. +${Math.round(got)} fuel.`);
+        payContracts(game.contracts.advanceOnPod());
         // Now and then the drift between sites turns up a small find, and
         // the ledger writes that down too.
         if (game.rng.chance(0.3)) game.ledger.addLog(game.rng.pick(SMALL_FINDS));
@@ -432,6 +453,7 @@ function draw() {
     w: W, h: Hh, ship, data: game.data, score: scoreNow(), ledger: game.ledger,
     sector: game.sector, clock: game.clock, scanner: game.scanner, world,
     now: game.now, waypoint: game.waypoint, charter: game.charter,
+    contracts: game.contracts,
   };
   H.drawHud(ctx, hudView);
   H.drawBanner(ctx, { w: W, banner: game.banner });
@@ -569,21 +591,34 @@ function stageShot() {
     return;
   }
   game.onboardingStep = 4; // staged scenes are mid-run: show the charter line
-  // Give the ledger a past: three worlds and two anomalies already written.
+  // Give the ledger a past: four worlds and three anomalies already written.
   const rng = makeRng(seed * 31 + 5);
-  const pastPlanets = [...world.planets].sort((a, b) => dist(a.x, a.y, ship.x, ship.y) - dist(b.x, b.y, ship.x, ship.y)).slice(0, 3);
+  const pastPlanets = [...world.planets].sort((a, b) => dist(a.x, a.y, ship.x, ship.y) - dist(b.x, b.y, ship.x, ship.y)).slice(0, 4);
   for (const p of pastPlanets) {
     p.surveyed = true;
     game.ledger.record(p, rng, 1);
     game.charter.planets++;
   }
-  const pastAnomalies = world.anomalies.slice(0, 2);
+  const pastAnomalies = world.anomalies.slice(0, 3);
   for (const a of pastAnomalies) {
     a.surveyed = true;
     game.ledger.record(a, rng, 1);
     game.charter.anomalies++;
   }
   game.data = game.ledger.dataEarned;
+  // …and a past with the Guild, too: one contract already met and paid,
+  // a second under way on the board.
+  const board = game.contracts;
+  if (board.posted.length > 0) {
+    const met = board.posted[0];
+    met.progress = met.need;
+    met.done = true;
+    board.honoured++;
+    board.dataEarned += met.reward;
+    game.ledger.notePayment(`◆ Contract met — ${met.title}  +${met.reward} data`);
+    if (board.posted[1]) board.posted[1].progress = Math.min(1, board.posted[1].need - 1);
+    game.data = game.ledger.dataEarned + board.dataEarned;
+  }
   game.clock = 187;
   ship.fuel = 68;
   ship.hull = 86;
@@ -647,29 +682,40 @@ function stageShot() {
     game.camera.x = ship.x - W / 2;
     game.camera.y = ship.y - Hh / 2;
   } else if (shotMode === 'depot') {
-    // The deep end of the game: Sector 2, charter met, two upgrades already
-    // fitted, the tank low and the hull scarred — and the way deeper open.
+    // The deep end of the game: Sector 3, charter met, every upgrade
+    // fitted, two of the Guild's contracts already honoured, the tank low
+    // and the hull scarred — and the way deeper open.
     game.ledger = new Ledger();
-    game.upgrades = { tank: true, array: true, scoop: false };
-    newSector(2, seed + 101);
+    game.contracts = new ContractBoard();
+    game.upgrades = { tank: true, array: true, scoop: true };
+    newSector(3, seed + 202);
     const w2 = game.world;
     const s2 = game.ship;
     const rng2 = makeRng(seed * 47 + 9);
     const donePlanets = [...w2.planets].sort((a, b) => dist(a.x, a.y, s2.x, s2.y) - dist(b.x, b.y, s2.x, s2.y)).slice(0, WORLD.charterPlanets);
     for (const p of donePlanets) {
       p.surveyed = true;
-      game.ledger.record(p, rng2, 2);
+      game.ledger.record(p, rng2, 3);
     }
     const doneAnomalies = w2.anomalies.slice(0, WORLD.charterAnomalies);
     for (const a of doneAnomalies) {
       a.surveyed = true;
-      game.ledger.record(a, rng2, 2);
+      game.ledger.record(a, rng2, 3);
     }
     game.charter.planets = WORLD.charterPlanets;
     game.charter.anomalies = WORLD.charterAnomalies;
     game.charter.complete = true;
     game.charter.bonusPaid = true;
-    game.data = game.ledger.dataEarned + REWARDS.charterBonus + 260;
+    const board3 = game.contracts;
+    for (const contract of board3.posted.slice(0, 2)) {
+      contract.progress = contract.need;
+      contract.done = true;
+      board3.honoured++;
+      board3.dataEarned += contract.reward;
+      game.ledger.notePayment(`◆ Contract met — ${contract.title}  +${contract.reward} data`);
+    }
+    if (board3.posted[2]) board3.posted[2].progress = Math.min(1, board3.posted[2].need - 1);
+    game.data = game.ledger.dataEarned + board3.dataEarned + REWARDS.charterBonus + 700;
     game.clock = 412;
     s2.x = w2.depot.x + 130;
     s2.y = w2.depot.y + 30;
